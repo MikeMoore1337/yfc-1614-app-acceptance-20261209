@@ -1,0 +1,25 @@
+name: Sandbox CI
+on:
+  pull_request:
+    branches: [fixture-base]
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the synthetic PR event
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e '
+            .repository.full_name == "MikeMoore1337/yfc-1614-app-acceptance-20261209"
+            and .pull_request.base.ref == "fixture-base"
+            and (.pull_request.head.sha | test("^[0-9a-f]{40}$"))
+            and (.pull_request.base.sha | test("^[0-9a-f]{40}$"))
+            and (.pull_request.number > 0)
+          ' "$GITHUB_EVENT_PATH" >/dev/null
+          jq -r '.pull_request | "pr=\(.number) head_sha=\(.head.sha) base_sha=\(.base.sha)"' "$GITHUB_EVENT_PATH"
+          printf 'test_merge_sha=%s\n' "$GITHUB_SHA"
